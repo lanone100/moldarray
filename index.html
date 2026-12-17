@@ -129,6 +129,23 @@ html[data-theme="dark"] .nbtn .ico-sun{display:block}
 .seg button{flex:1;border:0;background:transparent;color:var(--sub);font:600 .86rem var(--font);padding:10px 6px;border-radius:9px;cursor:pointer;transition:.22s;line-height:1.3}
 .seg button small{display:block;font-size:.68rem;font-weight:500;opacity:.8}
 .seg button.on{background:var(--glass-strong);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.ori button{display:flex;flex-direction:column;align-items:center;gap:3px}
+.oi{display:block;border:2px solid currentColor;border-radius:3px;margin-bottom:2px}
+.oi.v{width:12px;height:18px}.oi.h{width:18px;height:12px;margin-top:3px;margin-bottom:5px}
+.oi.a{border:0;font-size:15px;line-height:18px;height:18px;color:var(--orange)}
+.ohint{font-size:.8rem;color:var(--sub);margin-top:10px;min-height:1.2em}
+.ohint b{color:var(--blue)}
+.cmp{margin-top:14px}
+.cmp h5{font-size:.8rem;font-weight:700;color:var(--sub);margin-bottom:8px}
+.cmp-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:11px 14px;border-radius:var(--r-md);
+  background:var(--field);border:1.5px solid transparent;cursor:pointer;margin-bottom:8px;transition:.2s}
+.cmp-row.sel{border-color:var(--blue);background:rgba(0,122,255,.10)}
+.cmp-row .oi{margin:0 4px}
+.cmp-row .nm{font-weight:700;font-size:.92rem}
+.cmp-row .dt{font:500 .76rem var(--mono);color:var(--sub);margin-top:1px}
+.cmp-row .cv2{text-align:right;font:700 1.15rem var(--mono)}
+.cmp-row .cv2 small{display:block;font:600 .7rem var(--font);color:var(--sub)}
+.cmp-row .best{font-size:.66rem;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--orange),var(--pink));padding:1px 7px;border-radius:20px;margin-left:6px;vertical-align:2px}
 .pane{display:none}.pane.on{display:block;animation:fade .3s}
 @keyframes fade{from{opacity:0}}
 
@@ -351,6 +368,13 @@ canvas{display:block;width:100%}
             <span class="x">×</span>
             <div class="fld"><label>寬度 W</label><div class="inp"><input type="number" id="pW" value="100" inputmode="decimal" min="0"><span class="u">mm</span></div></div>
           </div>
+          <div class="lbl-s" style="margin-top:16px">擺放方向</div>
+          <div class="seg ori" style="margin-bottom:0">
+            <button id="oV" onclick="setOrient('v')"><span class="oi v"></span>直放<small>L 沿模具長</small></button>
+            <button id="oH" onclick="setOrient('h')"><span class="oi h"></span>橫放<small>旋轉 90°</small></button>
+            <button id="oA" class="on" onclick="setOrient('a')"><span class="oi a">★</span>自動最佳<small>穴數最多</small></button>
+          </div>
+          <div class="ohint" id="oHint"></div>
         </div>
       </section>
 
@@ -465,6 +489,10 @@ canvas{display:block;width:100%}
               </div>
             </div>
           </div>
+          <div class="cmp">
+            <h5>擺放方向比較（點選可切換）</h5>
+            <div id="cmp"></div>
+          </div>
         </div>
       </section>
 
@@ -552,7 +580,7 @@ let themeBeforePrint=null;
 function beforePrint(){
   const d=new Date(),p=n=>String(n).padStart(2,'0');
   const m=MACHINES[machine];
-  $('printMeta').textContent=`機台：${m.name}｜模式：${mode==='mold'?'指定模具尺寸':'指定穴數'}｜列印時間：${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  $('printMeta').textContent=`機台：${m.name}｜模式：${mode==='mold'?'指定模具尺寸':'指定穴數'}｜擺放：${last&&last.rot?'橫放（旋轉 90°）':'直放'}｜列印時間：${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
   themeBeforePrint=document.documentElement.getAttribute('data-theme');
   if(themeBeforePrint==='dark'){document.documentElement.setAttribute('data-theme','light');if(last)draw(last)}
 }
@@ -594,28 +622,31 @@ function applyPreset(pid){
 function bump(id,d){const el=$(id);el.value=Math.max(1,(parseInt(el.value)||0)+d);calc()}
 
 /* ═════════ 計算 ═════════ */
-function calc(){
-  const pL=num('pL'),pW=num('pW'),gap=Math.max(0,num('gap')),margin=Math.max(0,num('margin'));
+let orient='a';
+function setOrient(o){
+  orient=o;
+  ['V','H','A'].forEach(k=>$('o'+k).classList.toggle('on',o===k.toLowerCase()));
+  calc();
+}
+
+/* 依某一擺放方向計算排列（pL = 沿模具長的尺寸，pW = 沿模具寬的尺寸） */
+function layout(pL,pW,rot){
+  const gap=Math.max(0,num('gap')),margin=Math.max(0,num('margin'));
   const m=MACHINES[machine],limL=num('maxL'),limW=num('maxW');
   let rows,cols;
   if(mode==='mold'){
     const mL=num('moldL'),mW=num('moldW');
     rows=(mL>0&&pL>0)?Math.max(1,Math.floor((mL-margin*2+gap)/(pL+gap))):1;
     cols=(mW>0&&pW>0)?Math.max(1,Math.floor((mW-margin*2+gap)/(pW+gap))):1;
-    $('aRows').textContent=rows+' 行';$('aCols').textContent=cols+' 欄';
   }else{
     rows=Math.max(1,parseInt($('rows').value)||1);cols=Math.max(1,parseInt($('cols').value)||1);
   }
-  // 依自訂上限自動減少穴數
   const len=(p,n)=>p*n+gap*(n-1)+margin*2;
   let ar=rows,ac=cols;
   if(limL>0)while(ar>1&&len(pL,ar)>limL)ar--;
   if(limW>0)while(ac>1&&len(pW,ac)>limW)ac--;
-  const clamped=ar!==rows||ac!==cols;
-  $('clamp').classList.toggle('on',clamped);
-  if(clamped)$('clampTxt').textContent=`超出排列上限（L ${fmt(limL)} × W ${fmt(limW)}），穴數已由 ${rows}×${cols} 自動調整為 ${ar}×${ac}`;
-
-  const r={pL,pW,gap,margin,rows:ar,cols:ac};
+  const r={pL,pW,gap,margin,rot,rows:ar,cols:ac,rows0:rows,cols0:cols,limL,limW};
+  r.clamped=ar!==rows||ac!==cols;
   r.totL=(pL>0)?len(pL,ar):0;
   r.totW=(pW>0)?len(pW,ac):0;
   r.cav=ar*ac;
@@ -626,12 +657,50 @@ function calc(){
   r.okS=inR(r.totW,m.sheetMin,m.sheetMax);
   r.valid=r.totL>0&&r.totW>0;
   r.allOk=r.valid&&r.okL&&r.okW&&r.okS;
+  return r;
+}
+/* 比較：先看是否符合機台 → 再比穴數 → 再比利用率 */
+function better(a,b){
+  if(a.allOk!==b.allOk)return a.allOk?a:b;
+  if(a.cav!==b.cav)return a.cav>b.cav?a:b;
+  return b.util>a.util+0.05?b:a;
+}
+
+function calc(){
+  const L0=num('pL'),W0=num('pW');
+  const rv=layout(L0,W0,false),rh=layout(W0,L0,true);
+  const best=better(rv,rh);
+  const r=orient==='v'?rv:orient==='h'?rh:best;
+  r.cmpV=rv;r.cmpH=rh;r.best=best;
+
+  if(mode==='mold'){$('aRows').textContent=r.rows+' 行';$('aCols').textContent=r.cols+' 欄';}
+  $('clamp').classList.toggle('on',r.clamped);
+  if(r.clamped)$('clampTxt').textContent=`超出排列上限（L ${fmt(r.limL)} × W ${fmt(r.limW)}），穴數已由 ${r.rows0}×${r.cols0} 自動調整為 ${r.rows}×${r.cols}`;
+
+  const same=L0===W0;
+  $('oHint').innerHTML=!r.valid?'':same?'正方形產品，直放與橫放結果相同。'
+    :orient==='a'?`已自動選擇 <b>${r.rot?'橫放':'直放'}</b>（${r.rows}×${r.cols}＝${r.cav} 穴）`
+    :`目前為 <b>${r.rot?'橫放（旋轉 90°）':'直放'}</b>`+(best!==r?`，改${best.rot?'橫放':'直放'}可排 ${best.cav} 穴`:'');
   last=r;render(r);
+}
+
+function renderCmp(r){
+  const row=(x,key,name)=>{
+    const sel=(x===r);
+    const st=!x.valid?'<span class="badge na">—</span>':x.allOk?'<span class="badge ok">合格</span>':'<span class="badge ng">超出</span>';
+    return `<div class="cmp-row${sel?' sel':''}" onclick="setOrient('${key}')">
+      <span class="oi ${key}"></span>
+      <div><div class="nm">${name}${x===r.best&&r.cmpV.cav+r.cmpV.util!==r.cmpH.cav+r.cmpH.util?'<span class="best">最佳</span>':''}</div>
+      <div class="dt">${x.rows}×${x.cols}｜${fmt(x.totL)}×${fmt(x.totW)} mm｜利用率 ${x.util.toFixed(1)}%</div></div>
+      <div class="cv2">${x.cav} 穴<small>${st}</small></div></div>`;
+  };
+  $('cmp').innerHTML=row(r.cmpV,'v','直放')+row(r.cmpH,'h','橫放（旋轉 90°）');
 }
 
 const rng=(mn,mx)=>mn>0?`${fmt(mn)}–${fmt(mx)} mm`:`≤ ${fmt(mx)} mm`;
 
 function render(r){
+  renderCmp(r);
   const m=MACHINES[machine];
   // 狀態
   const st=$('status');
@@ -661,7 +730,8 @@ function render(r){
   // 明細表
   const bd=(ok)=>!r.valid?'<span class="badge na">—</span>':ok?'<span class="badge ok">合格</span>':'<span class="badge ng">超出</span>';
   $('tbody').innerHTML=[
-    ['產品尺寸 L × W',`${fmt1(r.pL)} × ${fmt1(r.pW)}`,'—','<span class="badge na">輸入</span>'],
+    ['擺放方向',r.rot?'橫放 90°':'直放','—','<span class="badge na">'+(orient==='a'?'自動':'手動')+'</span>'],
+    ['排列用 長 × 寬',`${fmt1(r.pL)} × ${fmt1(r.pW)}`,'—','<span class="badge na">輸入</span>'],
     ['排列 行 × 欄',`${r.rows} × ${r.cols}`,'—','<span class="badge na">輸入</span>'],
     ['模具總長度',fmt(r.totL)+' mm',rng(m.minL,m.maxL),bd(r.okL)],
     ['模具總寬度',fmt(r.totW)+' mm',rng(m.minW,m.maxW),bd(r.okW)],
@@ -674,7 +744,7 @@ function render(r){
   const g=r.gap,mg=r.margin;
   $('formulas').innerHTML=[
     ['var(--blue)','模具總長度','總長 = 產品長 × 行數 + 間距 × (行數 − 1) + 邊料 × 2',
-      `= ${fmt1(r.pL)} × ${r.rows} + ${fmt1(g)} × ${r.rows-1} + ${fmt1(mg)} × 2 = <b>${fmt(r.totL)} mm</b>`,'沿長度方向排列，兩端各留一份邊料，穴與穴之間有 (行數 − 1) 個間距。'],
+      `= ${fmt1(r.pL)} × ${r.rows} + ${fmt1(g)} × ${r.rows-1} + ${fmt1(mg)} × 2 = <b>${fmt(r.totL)} mm</b>`,(r.rot?'【橫放】公式中的「產品長」代入原本的產品寬。':'')+'沿長度方向排列，兩端各留一份邊料，穴與穴之間有 (行數 − 1) 個間距。'],
     ['var(--purple)','模具總寬度','總寬 = 產品寬 × 欄數 + 間距 × (欄數 − 1) + 邊料 × 2',
       `= ${fmt1(r.pW)} × ${r.cols} + ${fmt1(g)} × ${r.cols-1} + ${fmt1(mg)} × 2 = <b>${fmt(r.totW)} mm</b>`,'沿寬度方向排列，算法和總長相同。'],
     ['var(--orange)','總穴數','穴數 = 行數 × 欄數',`= ${r.rows} × ${r.cols} = <b>${r.cav} 穴</b>`,'也就是一模可以成型幾個產品。'],
@@ -742,7 +812,7 @@ document.querySelectorAll('input').forEach(el=>el.addEventListener('input',()=>{
 }));
 function resetAll(){
   Object.entries(DEFAULTS).forEach(([k,v])=>$(k).value=v);
-  mode='cavity';setMode('cavity');selectMachine('asano');
+  mode='cavity';orient='a';['V','H','A'].forEach(k=>$('o'+k).classList.toggle('on',k==='A'));setMode('cavity');selectMachine('asano');
 }
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>last&&draw(last),120)});
 selectMachine('asano');
