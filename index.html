@@ -2,617 +2,682 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#eef1fb">
 <title>成型模具陣列計算表</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg:#f0f4f5; --card:#fff; --border:#dce6e9;
-  --accent:#0a7e6e; --accent-light:#e0f4f1; --accent2:#d45f1e;
-  --text:#1a2b30; --sub:#6b8590;
-  --warn-bg:#fff2ee; --warn:#c0390e;
-  --ok-bg:#e6f7f4; --ok:#0a7e6e;
-  --mono:'DM Mono',monospace; --sans:'Noto Sans TC',sans-serif;
-  --r:12px; --shadow:0 2px 12px rgba(10,50,60,.08);
-  --side:320px; --gap:20px;
+/* ───────── 色彩系統（淺色） ───────── */
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro TC","SF Pro Text","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --bg:#eef1fb;
+  --blob1:#8fb4ff; --blob2:#ffa8cf; --blob3:#7fe7d6; --blob4:#ffd27a;
+  --glass:rgba(255,255,255,.58); --glass-strong:rgba(255,255,255,.78);
+  --glass-border:rgba(255,255,255,.85); --hair:rgba(60,60,67,.12);
+  --shadow:0 8px 32px rgba(31,38,135,.10),0 1px 2px rgba(0,0,0,.04);
+  --text:#1d1d1f; --sub:#6e6e73; --faint:#aeaeb2;
+  --field:rgba(118,118,128,.10); --field-focus:rgba(255,255,255,.95);
+  --blue:#007aff; --indigo:#5856d6; --purple:#af52de; --pink:#ff2d55;
+  --teal:#30b0c7; --green:#34c759; --orange:#ff9500; --red:#ff3b30;
+  --ok-bg:rgba(52,199,89,.13); --ng-bg:rgba(255,59,48,.11); --warn-bg:rgba(255,149,0,.13);
+  --cv-board:#f7f8fc; --cv-margin:#e9ecf5; --cv-gap:#fbeee0; --cv-cell:rgba(0,122,255,.14);
+  --cv-stroke:#007aff; --cv-text:#3a3a3c; --cv-edge:#c7cbd6;
+  --r-lg:22px; --r-md:14px; --r-sm:10px;
 }
+/* ───────── 深色 ───────── */
+html[data-theme="dark"]{
+  --bg:#07080d;
+  --blob1:#2b4cff; --blob2:#b0246a; --blob3:#0d8f7f; --blob4:#a8620a;
+  --glass:rgba(30,30,36,.55); --glass-strong:rgba(38,38,46,.78);
+  --glass-border:rgba(255,255,255,.10); --hair:rgba(255,255,255,.10);
+  --shadow:0 8px 32px rgba(0,0,0,.45);
+  --text:#f5f5f7; --sub:#a1a1a6; --faint:#636366;
+  --field:rgba(118,118,128,.24); --field-focus:rgba(60,60,70,.9);
+  --blue:#0a84ff; --indigo:#5e5ce6; --purple:#bf5af2; --pink:#ff375f;
+  --teal:#40c8e0; --green:#30d158; --orange:#ff9f0a; --red:#ff453a;
+  --ok-bg:rgba(48,209,88,.16); --ng-bg:rgba(255,69,58,.16); --warn-bg:rgba(255,159,10,.16);
+  --cv-board:#1c1c22; --cv-margin:#2a2a33; --cv-gap:#3a2e22; --cv-cell:rgba(10,132,255,.22);
+  --cv-stroke:#0a84ff; --cv-text:#e5e5ea; --cv-edge:#48484f;
+}
+
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;font-size:15px}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:16px;line-height:1.5;min-height:100vh;
+  transition:background .4s,color .3s;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom)}
 
-/* ── Header ── */
-.hdr{background:var(--accent);padding:22px 20px 58px;position:relative;overflow:hidden}
-.hdr::after{content:'';position:absolute;bottom:-28px;left:0;right:0;height:56px;background:var(--bg);border-radius:50% 50% 0 0/100% 100% 0 0}
-.hdr-inner{max-width:1200px;margin:0 auto}
-.hdr-badge{display:inline-block;font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;color:rgba(255,255,255,.6);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:100px;padding:3px 10px;margin-bottom:10px;text-transform:uppercase}
-.hdr h1{font-size:1.5rem;font-weight:700;color:#fff;line-height:1.25}
-.hdr p{font-size:.78rem;color:rgba(255,255,255,.6);margin-top:5px;font-weight:300}
+/* 背景彩色光暈 */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.bg span{position:absolute;border-radius:50%;filter:blur(70px);opacity:.75;transition:background .5s}
+.bg .b1{width:55vmax;height:55vmax;background:var(--blob1);top:-18vmax;left:-14vmax;animation:f1 22s ease-in-out infinite}
+.bg .b2{width:45vmax;height:45vmax;background:var(--blob2);top:10vmax;right:-16vmax;animation:f2 26s ease-in-out infinite}
+.bg .b3{width:42vmax;height:42vmax;background:var(--blob3);bottom:-18vmax;left:10vmax;animation:f3 30s ease-in-out infinite}
+.bg .b4{width:30vmax;height:30vmax;background:var(--blob4);bottom:6vmax;right:12vmax;opacity:.55;animation:f1 28s ease-in-out infinite reverse}
+html[data-theme="dark"] .bg span{opacity:.45}
+@keyframes f1{50%{transform:translate(6vmax,4vmax) scale(1.08)}}
+@keyframes f2{50%{transform:translate(-5vmax,6vmax) scale(.92)}}
+@keyframes f3{50%{transform:translate(4vmax,-5vmax) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.bg span{animation:none}}
 
-/* ── Page Grid ── */
-.page{max-width:1200px;margin:0 auto;padding:0 16px 48px}
-@media(min-width:840px){
-  .page{display:grid;grid-template-columns:var(--side) 1fr;column-gap:var(--gap);align-items:start}
-  .col-l{grid-column:1}.col-r{grid-column:2}
+/* 玻璃材質 */
+.glass{background:var(--glass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid var(--glass-border);box-shadow:var(--shadow)}
+
+/* ───────── 導覽列 ───────── */
+.nav{position:sticky;top:0;z-index:20;border-radius:0;border-width:0 0 1px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.nav-in{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:11px;flex-shrink:0;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--blue),var(--purple));box-shadow:0 4px 12px rgba(88,86,214,.35)}
+.logo svg{width:22px;height:22px}
+.nav h1{font-size:1.06rem;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.nav small{display:block;font-size:.72rem;color:var(--sub);font-weight:500}
+.nav .sp{flex:1}
+.theme-seg{display:flex;background:var(--field);border-radius:11px;padding:3px;gap:2px}
+.theme-seg button{border:0;background:transparent;color:var(--sub);font:600 .8rem var(--font);padding:7px 11px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:5px;transition:.2s}
+.theme-seg button svg{width:16px;height:16px}
+.theme-seg button.on{background:var(--glass-strong);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.theme-seg .lbl{display:none}
+
+/* ───────── 版面 ───────── */
+.wrap{max-width:1400px;margin:0 auto;padding:18px 14px 110px}
+.hero{padding:6px 4px 18px}
+.hero h2{font-size:1.9rem;font-weight:800;letter-spacing:-.03em;line-height:1.15;
+  background:linear-gradient(90deg,var(--blue),var(--purple) 45%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--sub);font-size:.92rem;margin-top:6px}
+.grid{display:grid;gap:16px}
+.col{display:grid;gap:16px;align-content:start;min-width:0}
+
+/* 卡片 */
+.card{border-radius:var(--r-lg);overflow:hidden;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.col .card:nth-child(2){animation-delay:.05s}.col .card:nth-child(3){animation-delay:.1s}.col .card:nth-child(4){animation-delay:.15s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.ch{display:flex;align-items:center;gap:12px;padding:16px 18px 4px}
+.ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex-shrink:0;color:#fff}
+.ic svg{width:20px;height:20px}
+.ic.blue{background:linear-gradient(135deg,#4aa3ff,var(--blue))}
+.ic.purple{background:linear-gradient(135deg,#d07cff,var(--purple))}
+.ic.orange{background:linear-gradient(135deg,#ffc04d,var(--orange))}
+.ic.green{background:linear-gradient(135deg,#5fe08a,var(--green))}
+.ic.pink{background:linear-gradient(135deg,#ff7a9a,var(--pink))}
+.ic.teal{background:linear-gradient(135deg,#6be0f0,var(--teal))}
+.ic.indigo{background:linear-gradient(135deg,#8a88ff,var(--indigo))}
+.ct{font-size:1.05rem;font-weight:700;letter-spacing:-.01em}
+.cs{font-size:.76rem;color:var(--sub);margin-top:1px}
+.cb{padding:14px 18px 18px}
+
+/* 輸入框 */
+.row2{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:8px}
+.row2 .x{color:var(--faint);font-weight:600;padding-bottom:14px;font-size:1rem}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fld>label{font-size:.78rem;font-weight:600;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inp{display:flex;align-items:center;background:var(--field);border-radius:var(--r-md);border:1.5px solid transparent;transition:.2s;min-width:0}
+.inp:focus-within{background:var(--field-focus);border-color:var(--blue);box-shadow:0 0 0 4px rgba(0,122,255,.15)}
+.inp input{flex:1;min-width:0;width:100%;border:0;outline:0;background:transparent;color:var(--text);
+  font:600 1.1rem var(--mono);padding:12px 4px 12px 14px;font-variant-numeric:tabular-nums}
+.inp input::-webkit-inner-spin-button,.inp input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.inp input[type=number]{-moz-appearance:textfield}
+.inp .u{font-size:.78rem;color:var(--sub);padding-right:12px;font-weight:500}
+.step{border:0;background:transparent;color:var(--blue);width:38px;height:44px;font-size:1.35rem;font-weight:500;cursor:pointer;flex-shrink:0;border-radius:10px}
+.step:active{background:rgba(0,122,255,.12)}
+.inp.stp input{text-align:center;padding:12px 0}
+
+/* 分段控制 */
+.seg{display:flex;background:var(--field);border-radius:12px;padding:3px;gap:3px;margin-bottom:16px}
+.seg button{flex:1;border:0;background:transparent;color:var(--sub);font:600 .86rem var(--font);padding:10px 6px;border-radius:9px;cursor:pointer;transition:.22s;line-height:1.3}
+.seg button small{display:block;font-size:.68rem;font-weight:500;opacity:.8}
+.seg button.on{background:var(--glass-strong);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.pane{display:none}.pane.on{display:block;animation:fade .3s}
+@keyframes fade{from{opacity:0}}
+
+.auto{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.pill{background:linear-gradient(135deg,rgba(0,122,255,.12),rgba(175,82,222,.12));border-radius:var(--r-md);padding:10px 12px;text-align:center}
+.pill b{display:block;font:700 1.4rem var(--mono);color:var(--blue)}
+.pill span{font-size:.74rem;color:var(--sub);font-weight:600}
+.divider{height:1px;background:var(--hair);margin:16px 0}
+
+/* 機台規格 */
+details.spec{background:var(--field);border-radius:var(--r-md);margin-bottom:14px;overflow:hidden}
+details.spec summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:600;font-size:.88rem;display:flex;justify-content:space-between;align-items:center}
+details.spec summary::-webkit-details-marker{display:none}
+details.spec summary::after{content:"›";font-size:1.3rem;color:var(--sub);transform:rotate(90deg);transition:.25s;line-height:1}
+details.spec[open] summary::after{transform:rotate(-90deg)}
+.stbl{width:100%;border-collapse:collapse;font-size:.85rem}
+.stbl td{padding:9px 14px;border-top:1px solid var(--hair)}
+.stbl td:first-child{color:var(--sub);width:42%}
+.stbl td:last-child{font-weight:600;text-align:right;font-family:var(--mono);font-size:.82rem}
+.lbl-s{font-size:.76rem;font-weight:700;color:var(--sub);margin:0 2px 8px;letter-spacing:.02em}
+.presets{display:flex;gap:8px;margin-bottom:14px}
+.pbtn{flex:1;border:1.5px solid var(--hair);background:transparent;color:var(--text);border-radius:var(--r-md);padding:10px 8px;cursor:pointer;font:600 .84rem var(--font);transition:.2s;line-height:1.35}
+.pbtn small{display:block;font:500 .74rem var(--mono);color:var(--sub)}
+.pbtn.on{border-color:var(--blue);background:rgba(0,122,255,.1);color:var(--blue)}
+.pbtn.on small{color:var(--blue)}
+
+/* 檢核標籤 */
+.chips{display:grid;gap:7px;margin-top:14px}
+.chip{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-sm);font-size:.86rem}
+.chip .d{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:.75rem;font-weight:800;flex-shrink:0}
+.chip.ok{background:var(--ok-bg)}.chip.ok .d{background:var(--green)}
+.chip.ng{background:var(--ng-bg)}.chip.ng .d{background:var(--red)}
+.chip.na{background:var(--field)}.chip.na .d{background:var(--faint)}
+.chip .t{flex:1;font-weight:600}
+.chip .r{font:500 .76rem var(--mono);color:var(--sub);text-align:right}
+
+.btn-reset{width:100%;border:0;border-radius:var(--r-md);padding:14px;font:600 .95rem var(--font);color:var(--red);cursor:pointer;transition:.2s}
+.btn-reset:active{transform:scale(.98)}
+
+/* ───────── 結果 ───────── */
+.status{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:var(--r-md);font-weight:600;font-size:.92rem;margin-bottom:14px;transition:.3s}
+.status .dot{width:10px;height:10px;border-radius:50%;background:currentColor;flex-shrink:0;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 22%,transparent);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.45}}
+.status.ok{background:var(--ok-bg);color:var(--green)}
+.status.ng{background:var(--ng-bg);color:var(--red)}
+.clamp{display:none;gap:8px;align-items:flex-start;background:var(--warn-bg);color:var(--orange);padding:11px 14px;border-radius:var(--r-md);font-size:.86rem;font-weight:600;margin-bottom:14px}
+.clamp.on{display:flex}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:var(--glass-strong);border-radius:18px;padding:14px;border:1px solid var(--glass-border);min-width:0}
+.tile .k{font-size:.76rem;color:var(--sub);font-weight:600;display:flex;justify-content:space-between;gap:6px}
+.tile .k em{font-style:normal;font-weight:700;font-size:.7rem;padding:1px 7px;border-radius:20px}
+.tile .k em.ok{background:var(--ok-bg);color:var(--green)}
+.tile .k em.ng{background:var(--ng-bg);color:var(--red)}
+.tile .v{font:700 2rem var(--mono);letter-spacing:-.03em;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile .v small{font-size:.8rem;color:var(--sub);font-weight:500;margin-left:3px;letter-spacing:0}
+.tile .rg{font:500 .72rem var(--mono);color:var(--sub);margin-top:2px}
+.bar{position:relative;height:8px;border-radius:8px;background:var(--field);margin-top:10px}
+.bar .zone{position:absolute;top:0;bottom:0;border-radius:8px;background:color-mix(in srgb,var(--green) 35%,transparent);transition:.5s}
+.bar .mk{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--blue);border:2.5px solid #fff;transform:translate(-50%,-50%);box-shadow:0 2px 6px rgba(0,0,0,.25);transition:left .5s cubic-bezier(.2,.8,.2,1),background .3s}
+.bar .mk.ng{background:var(--red)}
+
+.big{display:flex;align-items:center;gap:12px}
+.ring{width:74px;height:74px;flex-shrink:0;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .tr{stroke:var(--field)}
+.ring .pr{stroke:url(#rg);transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:700 .9rem var(--mono)}
+.cav .v{background:linear-gradient(135deg,var(--blue),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* 畫布 */
+.cv{border-radius:var(--r-md);overflow:hidden;background:var(--field);position:relative}
+canvas{display:block;width:100%}
+.cv .tag{position:absolute;right:10px;bottom:10px;font:600 .74rem var(--mono);background:var(--glass-strong);padding:4px 10px;border-radius:20px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:.8rem;color:var(--sub)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+
+/* 明細表 */
+.tbl{width:100%;border-collapse:collapse;font-size:.88rem}
+.tbl th{font-size:.72rem;color:var(--sub);font-weight:700;text-align:left;padding:0 8px 8px;letter-spacing:.02em}
+.tbl td{padding:11px 8px;border-top:1px solid var(--hair);vertical-align:middle}
+.tbl td.n{font:600 .92rem var(--mono);text-align:right;white-space:nowrap}
+.tbl th.n{text-align:right}
+.tbl td.rgc{font:500 .76rem var(--mono);color:var(--sub);white-space:nowrap}
+.badge{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:20px;white-space:nowrap}
+.badge.ok{background:var(--ok-bg);color:var(--green)}
+.badge.ng{background:var(--ng-bg);color:var(--red)}
+.badge.na{background:var(--field);color:var(--sub)}
+
+/* 公式 */
+.fm{padding:12px 0;border-top:1px solid var(--hair)}
+.fm:first-child{border-top:0;padding-top:0}
+.fm h4{font-size:.86rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.fm h4 i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.fm .eq{font:500 .84rem var(--mono);background:var(--field);border-radius:var(--r-sm);padding:9px 12px;margin-top:7px;line-height:1.7;overflow-x:auto;white-space:nowrap}
+.fm .eq.live{background:linear-gradient(135deg,rgba(0,122,255,.10),rgba(175,82,222,.10));color:var(--text)}
+.fm .eq.live b{color:var(--blue)}
+.fm p{font-size:.78rem;color:var(--sub);margin-top:6px}
+
+.foot{text-align:center;color:var(--sub);font-size:.74rem;margin-top:22px}
+
+/* 手機底部浮動摘要 */
+.dock{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;border-radius:20px;
+  display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;transition:transform .3s}
+.dock .s{flex:1;text-align:center;min-width:0}
+.dock .s b{display:block;font:700 1.05rem var(--mono);white-space:nowrap}
+.dock .s span{font-size:.68rem;color:var(--sub);font-weight:600}
+.dock .sd{width:1px;height:28px;background:var(--hair)}
+.dock .st{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.dock .st.ok{background:var(--green);box-shadow:0 0 0 4px var(--ok-bg)}
+.dock .st.ng{background:var(--red);box-shadow:0 0 0 4px var(--ng-bg)}
+
+/* ───────── 平板 / PC 橫式 ───────── */
+@media (min-width:900px){
+  .wrap{padding:26px 24px 40px}
+  .hero h2{font-size:2.5rem}
+  .grid{grid-template-columns:minmax(360px,410px) 1fr;gap:20px;align-items:start}
+  .grid>.col:first-child{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;padding:2px 4px 8px 2px;scrollbar-width:thin}
+  .dock{display:none}
+  .theme-seg .lbl{display:inline}
+  .tiles{grid-template-columns:repeat(4,1fr)}
 }
-
-/* ── Card ── */
-.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:16px;overflow:hidden;animation:up .35s ease both}
-@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.card:nth-child(1){animation-delay:.04s}.card:nth-child(2){animation-delay:.09s}
-.card:nth-child(3){animation-delay:.14s}.card:nth-child(4){animation-delay:.19s}
-.card:nth-child(5){animation-delay:.24s}.card:nth-child(6){animation-delay:.29s}
-.card-head{padding:14px 16px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
-.card-icon{width:34px;height:34px;border-radius:9px;background:var(--accent-light);display:flex;align-items:center;justify-content:center;font-size:1.05rem;flex-shrink:0}
-.card-title{font-size:.9rem;font-weight:700;color:var(--text);letter-spacing:.02em}
-.card-sub{font-size:.7rem;color:var(--sub);margin-top:2px}
-.card-body{padding:16px}
-
-/* ── Inputs ── */
-.field{display:flex;flex-direction:column;gap:5px}
-.field label{font-size:.7rem;font-weight:500;color:var(--sub);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.iw{display:flex;align-items:center;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;overflow:hidden;transition:border-color .2s,box-shadow .2s;width:100%}
-.iw:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(10,126,110,.12)}
-.iw input{flex:1;min-width:0;border:none;outline:none;background:transparent;font-family:var(--mono);font-size:1rem;color:var(--text);padding:11px 6px 11px 10px}
-.iw input::-webkit-outer-spin-button,.iw input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.iw input[type=number]{-moz-appearance:textfield}
-.iw .unit{flex-shrink:0;padding:0 9px 0 2px;font-family:var(--mono);font-size:.7rem;color:var(--sub);white-space:nowrap}
-.pair{display:flex;align-items:flex-end;gap:0;width:100%}
-.pair .field{flex:1;min-width:0}
-.sep{flex-shrink:0;width:34px;text-align:center;font-family:var(--mono);font-size:1rem;color:var(--sub);padding-bottom:11px;line-height:1}
-.igrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tag{display:inline-block;font-size:.55rem;background:var(--accent);color:#fff;border-radius:4px;padding:1px 5px;margin-left:5px;vertical-align:middle;letter-spacing:.04em}
-.tag.m{background:var(--accent2)}
-.lock{flex-shrink:0;border:none;background:transparent;font-size:.9rem;padding:0 6px 0 2px;cursor:pointer;line-height:1;opacity:.55;transition:opacity .15s}
-.lock:active{opacity:1}.lock.on{opacity:1}
-.slabel{font-family:var(--mono);font-size:.65rem;color:var(--sub);letter-spacing:.06em;margin-bottom:6px}
-
-/* ── Mode Toggle ── */
-.mtog{display:flex;border:1.5px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:14px}
-.mbtn{flex:1;padding:10px 6px;border:none;background:transparent;font-family:var(--mono);font-size:.7rem;color:var(--sub);cursor:pointer;transition:all .18s;letter-spacing:.03em;line-height:1.4;text-align:center}
-.mbtn strong{display:block;font-size:.8rem;margin-bottom:1px}
-.mbtn.on{background:var(--accent);color:#fff}
-.mbtn:not(.on):active{background:var(--border)}
-.mdiv{width:1px;background:var(--border);flex-shrink:0}
-.msec{display:none}.msec.on{display:block}
-.ahint{display:flex;align-items:center;justify-content:space-between;background:var(--accent-light);border:1px solid rgba(10,126,110,.25);border-radius:7px;padding:8px 12px;font-size:.73rem;color:var(--accent);margin-bottom:10px;font-family:var(--mono)}
-.ubtn{border:1px solid rgba(10,126,110,.4);background:transparent;color:var(--accent);font-size:.68rem;font-family:var(--mono);border-radius:5px;padding:3px 8px;cursor:pointer;white-space:nowrap}
-
-/* ── Machine Tabs ── */
-.mtabs{display:flex;gap:8px;margin-bottom:14px}
-.mtab{flex:1;min-width:0;padding:10px 8px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;font-family:var(--sans);font-size:.73rem;font-weight:500;color:var(--sub);cursor:pointer;text-align:center;line-height:1.35;transition:all .18s}
-.mtab strong{display:block;font-size:.8rem;color:var(--text);margin-bottom:2px}
-.mtab.on{background:var(--accent-light);border-color:var(--accent);color:var(--accent)}
-.mtab.on strong{color:var(--accent)}
-
-/* ── Spec Accordion ── */
-.spanel{background:var(--bg);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px}
-.sphead{display:flex;align-items:center;justify-content:space-between;padding:9px 13px;background:var(--accent);cursor:pointer;user-select:none}
-.sptitle{font-family:var(--mono);font-size:.72rem;font-weight:500;color:#fff;letter-spacing:.06em;text-transform:uppercase}
-.sparr{font-size:.75rem;color:rgba(255,255,255,.7);transition:transform .25s}
-.sparr.on{transform:rotate(180deg)}
-.spbody{display:none;padding:12px}.spbody.on{display:block}
-.stbl{width:100%;border-collapse:collapse;font-size:.76rem}
-.stbl tr{border-bottom:1px solid var(--border)}.stbl tr:last-child{border-bottom:none}
-.stbl td{padding:7px 6px;vertical-align:top;line-height:1.5}
-.stbl td:first-child{color:var(--sub);font-family:var(--mono);font-size:.7rem;white-space:nowrap;width:42%}
-.stbl td:last-child{color:var(--text);font-weight:500}
-.sv{font-family:var(--mono);color:var(--accent)}
-
-/* ── Preset Buttons ── */
-.prow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.pbtn{flex:1;min-width:0;padding:9px 6px;background:var(--bg);border:1.5px solid var(--border);border-radius:7px;font-family:var(--mono);font-size:.7rem;color:var(--sub);cursor:pointer;text-align:center;line-height:1.4;transition:all .15s}
-.pbtn:active,.pbtn.on{background:var(--accent-light);border-color:var(--accent);color:var(--accent)}
-.pbtn strong{display:block;font-size:.76rem;color:var(--text);margin-bottom:1px}
-
-/* ── Chips ── */
-.chips{display:flex;flex-direction:column;gap:5px;margin-top:10px}
-.chip{display:flex;align-items:flex-start;gap:7px;padding:8px 11px;border-radius:7px;font-size:.73rem;font-family:var(--mono);line-height:1.5}
-.chip.ok{background:var(--ok-bg);color:var(--ok);border:1px solid rgba(10,126,110,.2)}
-.chip.ng{background:var(--warn-bg);color:var(--warn);border:1px solid rgba(192,57,14,.2)}
-.chip.na{background:var(--bg);color:var(--sub);border:1px solid var(--border)}
-.chip .ci{font-size:.85rem;flex-shrink:0;margin-top:1px}
-
-/* ── Result Dim Cells ── */
-.rdg2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.rdc{background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:13px 13px 11px;transition:border-color .3s,background .3s}
-.rdc.ok{border-color:rgba(10,126,110,.4);background:var(--ok-bg)}
-.rdc.ng{border-color:rgba(192,57,14,.4);background:var(--warn-bg)}
-.rdlb{font-size:.65rem;font-weight:500;color:var(--sub);letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px}
-.rdv{font-family:var(--mono);font-size:1.6rem;font-weight:500;color:var(--text);line-height:1;transition:color .3s}
-.rdc.ok .rdv{color:var(--accent)}.rdc.ng .rdv{color:var(--warn)}
-.rdu{font-family:var(--mono);font-size:.63rem;color:var(--sub);margin-top:2px;margin-bottom:7px}
-.rdr{font-family:var(--mono);font-size:.62rem;color:var(--sub);margin-bottom:6px}
-.rbw{height:4px;background:rgba(0,0,0,.07);border-radius:2px;overflow:hidden}
-.rb{height:100%;border-radius:2px;background:var(--accent);width:0%;transition:width .5s cubic-bezier(.4,0,.2,1),background .3s}
-.rdc.ng .rb{background:var(--warn)}
-
-/* ── Result N / Util ── */
-.rg2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.rc{background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:13px 13px 11px;text-align:center;transition:all .3s}
-.rc.hi{background:var(--accent-light);border-color:rgba(10,126,110,.3)}
-.rclb{font-size:.65rem;font-weight:500;color:var(--sub);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
-.rcv{font-family:var(--mono);font-size:1.6rem;font-weight:500;color:var(--text);line-height:1;transition:color .3s}
-.rcv .usm{font-size:.68rem;color:var(--sub);margin-left:2px}
-.rc.hi .rcv{color:var(--accent)}
-
-/* ── Util Bar ── */
-.usec{margin-bottom:12px}
-.uh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
-.ulb{font-size:.7rem;font-weight:500;color:var(--sub);letter-spacing:.04em;text-transform:uppercase}
-.upt{font-family:var(--mono);font-size:1.15rem;font-weight:500;color:var(--accent);transition:color .3s}
-.utr{height:8px;background:var(--border);border-radius:100px;overflow:hidden}
-.ufi{height:100%;border-radius:100px;background:linear-gradient(90deg,var(--accent),#12b89e);width:0%;transition:width .5s cubic-bezier(.4,0,.2,1)}
-
-/* ── Status Badge ── */
-.sbadge{display:flex;align-items:center;gap:9px;padding:11px 14px;border-radius:9px;font-size:.8rem;font-weight:500;transition:all .3s}
-.sbadge.ok{background:var(--ok-bg);color:var(--ok);border:1px solid rgba(10,126,110,.25)}
-.sbadge.warn{background:var(--warn-bg);color:var(--warn);border:1px solid rgba(192,57,14,.25)}
-.sbadge .dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0;animation:pu 1.8s infinite}
-@keyframes pu{0%,100%{opacity:1}50%{opacity:.4}}
-
-/* ── Clamp Hint ── */
-.clamp{display:flex;align-items:flex-start;gap:7px;background:#fff8f0;border:1px solid rgba(212,95,30,.35);border-radius:7px;padding:9px 12px;font-size:.74rem;color:var(--accent2);margin-bottom:12px;font-family:var(--mono);line-height:1.55}
-.clamp::before{content:'⚙ ';flex-shrink:0}
-
-/* ── Canvas ── */
-.cwrap{position:relative;border:1.5px solid var(--border);border-radius:10px;overflow:hidden;background:#f7fafa}
-canvas{display:block;width:100%;height:auto}
-.clbl{position:absolute;bottom:8px;right:8px;font-family:var(--mono);font-size:.62rem;color:var(--sub);background:rgba(255,255,255,.88);padding:2px 7px;border-radius:4px}
-.leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
-.legi{display:flex;align-items:center;gap:5px;font-size:.7rem;color:var(--sub)}
-.legd{width:11px;height:11px;border-radius:3px;flex-shrink:0}
-
-/* ── Formula ── */
-.frow{display:flex;flex-direction:column;gap:4px;padding:12px 0;border-bottom:1px solid var(--border)}
-.frow:last-child{border-bottom:none}
-.fn{font-size:.72rem;font-weight:700;color:var(--accent);letter-spacing:.03em;text-transform:uppercase}
-.fe{font-family:var(--mono);font-size:.79rem;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px 10px;line-height:1.65}
-.fnt{font-size:.68rem;color:var(--sub);line-height:1.55}
-
-/* ── Buttons ── */
-.bcalc{display:block;width:100%;padding:16px;background:var(--accent);border:none;border-radius:10px;font-family:var(--sans);font-size:1.02rem;font-weight:700;color:#fff;cursor:pointer;letter-spacing:.04em;transition:background .2s,transform .1s,box-shadow .2s;margin-bottom:10px;box-shadow:0 4px 14px rgba(10,126,110,.25);position:relative;overflow:hidden}
-.bcalc::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,0);transition:background .15s}
-.bcalc:active::after{background:rgba(255,255,255,.12)}.bcalc:active{transform:scale(.98)}
-.bcalc.dirty{background:var(--accent2);box-shadow:0 4px 14px rgba(212,95,30,.3);animation:pb 1.5s infinite}
-@keyframes pb{0%,100%{box-shadow:0 4px 14px rgba(212,95,30,.3)}50%{box-shadow:0 4px 22px rgba(212,95,30,.55)}}
-.breset{display:block;width:100%;padding:13px;background:transparent;border:1.5px solid var(--border);border-radius:10px;font-family:var(--sans);font-size:.88rem;font-weight:500;color:var(--sub);cursor:pointer;transition:all .2s;margin-bottom:8px}
-.breset:active{background:var(--border);transform:scale(.98)}
-
-/* ── PC tweaks ── */
-@media(min-width:840px){
-  .hdr{padding:28px 24px 64px}
-  .hdr h1{font-size:1.9rem}
-  .card-body{padding:18px}
-  .rdv,.rcv{font-size:1.8rem}
-  .iw input{font-size:1.05rem;padding:12px 6px 12px 12px}
-  .bcalc{font-size:1.05rem;padding:17px}
+@media (min-width:1280px){
+  .out{grid-template-columns:1.25fr 1fr}
+  .out .full{grid-column:1/-1}
 }
-/* ── Narrow phones ── */
-@media(max-width:380px){
-  .rdv,.rcv{font-size:1.35rem}
-  .sep{width:24px;font-size:.9rem}
-  .iw input{font-size:.92rem}
+@media (max-width:600px){
+  .tbl{font-size:.8rem}
+  .tbl td,.tbl th{padding-left:5px;padding-right:5px}
+  .tbl td:first-child{white-space:nowrap}
+  .tbl td.n{font-size:.82rem}
+  .tbl td.rgc{font-size:.68rem;white-space:normal}
+  .big{flex-direction:column;align-items:flex-start;gap:8px}
+  .fm .eq{white-space:normal;word-break:break-word}
+}
+@media (max-width:380px){
+  .tile .v{font-size:1.6rem}
+  .hero h2{font-size:1.6rem}
+  .ring{width:62px;height:62px}
 }
 </style>
 </head>
 <body>
+<div class="bg"><span class="b1"></span><span class="b2"></span><span class="b3"></span><span class="b4"></span></div>
 
-<div class="hdr">
-  <div class="hdr-inner">
-    <div class="hdr-badge">Forming Mold · Array Calc</div>
-    <h1>成型模具陣列計算表</h1>
-    <p>Cavity Array Layout Calculator｜手機 &amp; PC 響應式</p>
+<!-- 導覽列 -->
+<header class="nav glass">
+  <div class="nav-in">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><rect x="6.5" y="6.5" width="4" height="4" rx="1"/><rect x="13.5" y="6.5" width="4" height="4" rx="1"/><rect x="6.5" y="13.5" width="4" height="4" rx="1"/><rect x="13.5" y="13.5" width="4" height="4" rx="1"/></svg></div>
+    <div><h1>模具陣列計算</h1><small>Cavity Array Calculator</small></div>
+    <div class="sp"></div>
+    <div class="theme-seg" role="group" aria-label="外觀模式">
+      <button id="thLight" onclick="setTheme('light')" aria-label="淺色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="lbl">淺色</span></button>
+      <button id="thDark" onclick="setTheme('dark')" aria-label="深色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="lbl">深色</span></button>
+    </div>
   </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h2>成型模具陣列計算表</h2>
+    <p>輸入產品尺寸與排列方式，即時算出模具尺寸、穴數、材料利用率，並自動檢核機台限制。</p>
+  </section>
+
+  <div class="grid">
+    <!-- ════════ 左欄：輸入 ════════ -->
+    <div class="col">
+
+      <!-- 1 產品尺寸 -->
+      <section class="card glass">
+        <div class="ch"><div class="ic blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></div>
+          <div><div class="ct">產品尺寸</div><div class="cs">單一成型品的投影長寬</div></div></div>
+        <div class="cb">
+          <div class="row2">
+            <div class="fld"><label>長度 L</label><div class="inp"><input type="number" id="pL" value="150" inputmode="decimal" min="0"><span class="u">mm</span></div></div>
+            <span class="x">×</span>
+            <div class="fld"><label>寬度 W</label><div class="inp"><input type="number" id="pW" value="100" inputmode="decimal" min="0"><span class="u">mm</span></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 陣列設定 -->
+      <section class="card glass">
+        <div class="ch"><div class="ic purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div>
+          <div><div class="ct">陣列穴數設定</div><div class="cs">指定穴數，或由模具尺寸反推</div></div></div>
+        <div class="cb">
+          <div class="seg">
+            <button id="mCav" class="on" onclick="setMode('cavity')">指定穴數<small>手動填行 × 欄</small></button>
+            <button id="mMold" onclick="setMode('mold')">指定模具尺寸<small>自動算最大穴數</small></button>
+          </div>
+
+          <div class="pane on" id="pCav">
+            <div class="g2">
+              <div class="fld"><label>行數（沿長度 L）</label>
+                <div class="inp stp"><button class="step" onclick="bump('rows',-1)" aria-label="減少">−</button><input type="number" id="rows" value="3" inputmode="numeric" min="1"><button class="step" onclick="bump('rows',1)" aria-label="增加">+</button></div></div>
+              <div class="fld"><label>欄數（沿寬度 W）</label>
+                <div class="inp stp"><button class="step" onclick="bump('cols',-1)" aria-label="減少">−</button><input type="number" id="cols" value="4" inputmode="numeric" min="1"><button class="step" onclick="bump('cols',1)" aria-label="增加">+</button></div></div>
+            </div>
+          </div>
+
+          <div class="pane" id="pMold">
+            <div class="row2">
+              <div class="fld"><label>目標模具長</label><div class="inp"><input type="number" id="moldL" value="1100" inputmode="decimal"><span class="u">mm</span></div></div>
+              <span class="x">×</span>
+              <div class="fld"><label>目標模具寬</label><div class="inp"><input type="number" id="moldW" value="1000" inputmode="decimal"><span class="u">mm</span></div></div>
+            </div>
+            <div class="auto">
+              <div class="pill"><b id="aRows">–</b><span>自動行數</span></div>
+              <div class="pill"><b id="aCols">–</b><span>自動欄數</span></div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="g2">
+            <div class="fld"><label>穴間距 Gap</label><div class="inp"><input type="number" id="gap" value="15" inputmode="decimal" min="0"><span class="u">mm</span></div></div>
+            <div class="fld"><label>四周邊料 Margin</label><div class="inp"><input type="number" id="margin" value="40" inputmode="decimal" min="0"><span class="u">mm</span></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 機台 -->
+      <section class="card glass">
+        <div class="ch"><div class="ic orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></div>
+          <div><div class="ct">機台規格 · 尺寸限制</div><div class="cs">選擇機台，自動套用規格檢核</div></div></div>
+        <div class="cb">
+          <div class="seg">
+            <button id="tAsano" class="on" onclick="selectMachine('asano')">ASANO<small>壓空真空成型機</small></button>
+            <button id="tShuangxing" onclick="selectMachine('shuangxing')">雙星<small>密封式真空成型機</small></button>
+          </div>
+
+          <details class="spec">
+            <summary id="specTitle">規格表</summary>
+            <table class="stbl" id="specTbl"></table>
+          </details>
+
+          <div class="lbl-s">快速套用排列上限</div>
+          <div class="presets" id="presets"></div>
+
+          <div class="lbl-s">自訂排列上限（超出時自動減少穴數）</div>
+          <div class="row2">
+            <div class="fld"><label>上限長度 L</label><div class="inp"><input type="number" id="maxL" value="1100" inputmode="decimal" data-preset><span class="u">mm</span></div></div>
+            <span class="x">×</span>
+            <div class="fld"><label>上限寬度 W</label><div class="inp"><input type="number" id="maxW" value="1000" inputmode="decimal" data-preset><span class="u">mm</span></div></div>
+          </div>
+
+          <div class="chips" id="chips"></div>
+        </div>
+      </section>
+
+      <button class="btn-reset glass" onclick="resetAll()">↺ 重設所有數值</button>
+    </div>
+
+    <!-- ════════ 右欄：結果 ════════ -->
+    <div class="col out" id="results">
+
+      <!-- 4 結果 -->
+      <section class="card glass full">
+        <div class="ch"><div class="ic green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></div>
+          <div><div class="ct">計算結果</div><div class="cs" id="resSub">依機台規格即時驗證</div></div></div>
+        <div class="cb">
+          <div class="status ok" id="status"><span class="dot"></span><span id="statusTxt">—</span></div>
+          <div class="clamp" id="clamp"><span>⚙︎</span><span id="clampTxt"></span></div>
+          <div class="tiles">
+            <div class="tile">
+              <div class="k">模具總長度 <em id="emL"></em></div>
+              <div class="v"><span id="vL">–</span><small>mm</small></div>
+              <div class="rg" id="rgL"></div>
+              <div class="bar"><div class="zone" id="zL"></div><div class="mk" id="mkL"></div></div>
+            </div>
+            <div class="tile">
+              <div class="k">模具總寬度 <em id="emW"></em></div>
+              <div class="v"><span id="vW">–</span><small>mm</small></div>
+              <div class="rg" id="rgW"></div>
+              <div class="bar"><div class="zone" id="zW"></div><div class="mk" id="mkW"></div></div>
+            </div>
+            <div class="tile cav">
+              <div class="k">總穴數（一模出件）</div>
+              <div class="v"><span id="vN">–</span><small style="-webkit-text-fill-color:var(--sub)">穴</small></div>
+              <div class="rg" id="vRC"></div>
+            </div>
+            <div class="tile">
+              <div class="k">材料利用率</div>
+              <div class="big">
+                <div class="ring">
+                  <svg viewBox="0 0 80 80"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34c759"/><stop offset="1" stop-color="#30b0c7"/></linearGradient></defs>
+                  <circle class="tr" cx="40" cy="40" r="34"/><circle class="pr" id="ring" cx="40" cy="40" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg>
+                  <b id="vU">–</b>
+                </div>
+                <div class="rg" id="uHint" style="margin:0"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 預覽 -->
+      <section class="card glass">
+        <div class="ch"><div class="ic teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+          <div><div class="ct">陣列圖預覽</div><div class="cs">Layout Preview（依比例繪製）</div></div></div>
+        <div class="cb">
+          <div class="cv"><canvas id="cv"></canvas><span class="tag" id="cvTag"></span></div>
+          <div class="legend">
+            <span><i style="background:var(--cv-cell);border:1.5px solid var(--cv-stroke)"></i>產品穴位</span>
+            <span><i style="background:var(--cv-margin)"></i>邊料區域</span>
+            <span><i style="background:var(--cv-gap)"></i>穴間距</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 明細表 -->
+      <section class="card glass">
+        <div class="ch"><div class="ic indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 4v16"/></svg></div>
+          <div><div class="ct">計算明細表</div><div class="cs">數值與機台範圍對照</div></div></div>
+        <div class="cb">
+          <table class="tbl">
+            <thead><tr><th>項目</th><th class="n">數值</th><th>機台範圍</th><th>判定</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 7 公式 -->
+      <section class="card glass full">
+        <div class="ch"><div class="ic pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h7M7.5 3.5v7M14 5l6 6M20 5l-6 6M4 17h7M14 15h6M14 19h6"/></svg></div>
+          <div><div class="ct">計算公式說明</div><div class="cs">上方為公式，下方帶入目前數值</div></div></div>
+        <div class="cb" id="formulas"></div>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">計算結果僅供排版參考，實際模具尺寸請以設計圖面與機台實測為準。</p>
+</main>
+
+<!-- 手機浮動摘要 -->
+<div class="dock glass" onclick="document.getElementById('results').scrollIntoView({behavior:'smooth'})">
+  <span class="st ok" id="dSt"></span>
+  <div class="s"><b id="dN">–</b><span>總穴數</span></div><div class="sd"></div>
+  <div class="s"><b id="dS">–</b><span>模具 L × W</span></div><div class="sd"></div>
+  <div class="s"><b id="dU">–</b><span>利用率</span></div>
 </div>
 
-<div class="page">
-
-  <!-- ── 左欄 ── -->
-  <div class="col-l">
-
-    <!-- 1. 產品尺寸 -->
-    <div class="card">
-      <div class="card-head">
-        <div class="card-icon">📦</div>
-        <div><div class="card-title">產品尺寸</div><div class="card-sub">Product Dimensions</div></div>
-      </div>
-      <div class="card-body">
-        <div class="pair">
-          <div class="field">
-            <label>長度 Length</label>
-            <div class="iw"><input type="number" id="pL" value="150" inputmode="decimal" oninput="markDirty()"><span class="unit">mm</span></div>
-          </div>
-          <div class="sep">×</div>
-          <div class="field">
-            <label>寬度 Width</label>
-            <div class="iw"><input type="number" id="pW" value="100" inputmode="decimal" oninput="markDirty()"><span class="unit">mm</span></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 2. 陣列穴數設定 -->
-    <div class="card">
-      <div class="card-head">
-        <div class="card-icon">🔢</div>
-        <div><div class="card-title">陣列穴數設定</div><div class="card-sub">指定穴數 或 指定模具尺寸自動計算</div></div>
-      </div>
-      <div class="card-body">
-        <div class="mtog">
-          <button class="mbtn on" id="modeBtnCavity" onclick="setMode('cavity')"><strong>✏️ 指定穴數</strong>手動填入行×欄</button>
-          <div class="mdiv"></div>
-          <button class="mbtn" id="modeBtnMold" onclick="setMode('mold')"><strong>📐 指定模具尺寸</strong>自動計算穴數</button>
-        </div>
-
-        <!-- Mode A -->
-        <div class="msec on" id="sectionCavity">
-          <div class="pair" style="margin-bottom:12px">
-            <div class="field">
-              <label>行數 Rows（X）</label>
-              <div class="iw"><input type="number" id="rows" value="3" inputmode="numeric" min="1" oninput="onCavityInput()"><span class="unit">列</span></div>
-            </div>
-            <div class="sep">×</div>
-            <div class="field">
-              <label>欄數 Cols（Y）</label>
-              <div class="iw"><input type="number" id="cols" value="4" inputmode="numeric" min="1" oninput="onCavityInput()"><span class="unit">行</span></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Mode B -->
-        <div class="msec" id="sectionMold">
-          <div class="ahint" id="autoHint" style="margin-bottom:10px">
-            <span id="autoHintText">輸入模具目標尺寸，自動計算最大穴數</span>
-            <button class="ubtn" id="unlockBtn" onclick="unlockCavity()" style="display:none">解除鎖定</button>
-          </div>
-          <div class="pair" style="margin-bottom:10px">
-            <div class="field">
-              <label>目標模具長 Mold L</label>
-              <div class="iw"><input type="number" id="moldLInput" value="1100" inputmode="decimal" oninput="markDirty()"><span class="unit">mm</span></div>
-            </div>
-            <div class="sep">×</div>
-            <div class="field">
-              <label>目標模具寬 Mold W</label>
-              <div class="iw"><input type="number" id="moldWInput" value="1000" inputmode="decimal" oninput="markDirty()"><span class="unit">mm</span></div>
-            </div>
-          </div>
-          <div class="rg2" style="margin-bottom:0">
-            <div class="rc"><div class="rclb">自動行數</div><div class="rcv" id="autoRowsOut">—<span class="usm">列</span></div></div>
-            <div class="rc hi"><div class="rclb">自動欄數</div><div class="rcv" id="autoColsOut">—<span class="usm">行</span></div></div>
-          </div>
-        </div>
-
-        <div class="igrid" style="margin-top:12px">
-          <div class="field">
-            <label>穴間距 Gap<span class="tag" id="gapTag">自動</span></label>
-            <div class="iw" id="gapWrap">
-              <input type="number" id="gap" value="15" inputmode="decimal" oninput="onGapInput()">
-              <button class="lock" id="gapLockBtn" onclick="toggleGapLock()" title="鎖定間距">🔓</button>
-              <span class="unit">mm</span>
-            </div>
-          </div>
-          <div class="field">
-            <label>四周邊料 Margin<span class="tag" id="marginTag">自動</span></label>
-            <div class="iw" id="marginWrap">
-              <input type="number" id="margin" value="40" inputmode="decimal" oninput="onMarginInput()">
-              <button class="lock" id="marginLockBtn" onclick="toggleMarginLock()" title="鎖定邊料">🔓</button>
-              <span class="unit">mm</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 3. 機台規格 -->
-    <div class="card">
-      <div class="card-head">
-        <div class="card-icon">⚙️</div>
-        <div><div class="card-title">機台規格 · 尺寸限制</div><div class="card-sub">選擇機台 · 自動套用規格限制</div></div>
-      </div>
-      <div class="card-body">
-        <div class="mtabs">
-          <button class="mtab on" id="tabAsano" onclick="selectMachine('asano')"><strong>ASANO</strong>壓空真空成型機</button>
-          <button class="mtab" id="tabShuangxing" onclick="selectMachine('shuangxing')"><strong>雙星</strong>密封式真空成型機</button>
-        </div>
-        <div class="spanel">
-          <div class="sphead" onclick="toggleSpec()">
-            <span class="sptitle" id="specPanelTitle">📋 ASANO 機台規格表</span>
-            <span class="sparr" id="specArrow">▼</span>
-          </div>
-          <div class="spbody" id="specBody"></div>
-        </div>
-        <div class="slabel">快速套用機台限制</div>
-        <div class="prow" id="presetRow"></div>
-        <div class="slabel">自訂機台限制</div>
-        <div class="pair" style="margin-bottom:10px">
-          <div class="field">
-            <label>限制寬度 Max W</label>
-            <div class="iw"><input type="number" id="maxW" value="1000" inputmode="decimal" oninput="clearPreset();markDirty()"><span class="unit">mm</span></div>
-          </div>
-          <div class="sep">×</div>
-          <div class="field">
-            <label>限制長度 Max L</label>
-            <div class="iw"><input type="number" id="maxL" value="1100" inputmode="decimal" oninput="clearPreset();markDirty()"><span class="unit">mm</span></div>
-          </div>
-        </div>
-        <div class="chips" id="checkRow"></div>
-      </div>
-    </div>
-
-    <button class="bcalc" id="calcBtn" onclick="calc()">▶ 開始計算</button>
-    <button class="breset" onclick="reset()">↺ 重設所有數值</button>
-
-  </div><!-- /col-l -->
-
-  <!-- ── 右欄 ── -->
-  <div class="col-r">
-
-    <!-- 4. 計算結果 -->
-    <div class="card">
-      <div class="card-head">
-        <div class="card-icon">📊</div>
-        <div><div class="card-title">計算結果</div><div class="card-sub" id="resultCardSub">依 ASANO 機台規格自動驗證</div></div>
-      </div>
-      <div class="card-body">
-        <div class="clamp" id="clampHint" style="display:none"><span></span></div>
-        <div class="rdg2">
-          <div class="rdc" id="cellL">
-            <div class="rdlb">模具總長度</div>
-            <div class="rdv" id="outLVal">—</div>
-            <div class="rdu">mm</div>
-            <div class="rdr" id="rangeL">範圍 600–1,100 mm</div>
-            <div class="rbw"><div class="rb" id="barL"></div></div>
-          </div>
-          <div class="rdc" id="cellW">
-            <div class="rdlb">模具總寬度</div>
-            <div class="rdv" id="outWVal">—</div>
-            <div class="rdu">mm</div>
-            <div class="rdr" id="rangeW">範圍 560–1,000 mm</div>
-            <div class="rbw"><div class="rb" id="barW"></div></div>
-          </div>
-        </div>
-        <div class="rg2">
-          <div class="rc"><div class="rclb">總穴數</div><div class="rcv" id="outN">—<span class="usm">穴</span></div></div>
-          <div class="rc hi"><div class="rclb">材料利用率</div><div class="rcv" id="outUtil">—<span class="usm">%</span></div></div>
-        </div>
-        <div class="usec">
-          <div class="uh"><span class="ulb">利用率 Utilization</span><span class="upt" id="utilPct">0%</span></div>
-          <div class="utr"><div class="ufi" id="utilBar"></div></div>
-        </div>
-        <div class="sbadge ok" id="statusBadge">
-          <div class="dot"></div>
-          <span id="statusText">尺寸符合機台限制，可正常生產</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 5. 陣列圖預覽 -->
-    <div class="card">
-      <div class="card-head">
-        <div class="card-icon">🖼️</div>
-        <div><div class="card-title">陣列圖預覽</div><div class="card-sub">Layout Preview</div></div>
-      </div>
-      <div class="card-body">
-        <div class="cwrap">
-          <canvas id="c" width="600" height="420"></canvas>
-          <div class="clbl" id="cLabel">— × — mm</div>
-        </div>
-        <div class="leg">
-          <div class="legi"><div class="legd" style="background:#0a7e6e;opacity:.75"></div>產品穴位</div>
-          <div class="legi"><div class="legd" style="background:#dce6e9;border:1px solid #bccdd2"></div>邊料區域</div>
-          <div class="legi"><div class="legd" style="background:#f0e8df;border:1px solid #e0cfc0"></div>穴間距</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 6. 公式說明 -->
-    <div class="card">
-      <div class="card-head">
-        <div class="card-icon">📐</div>
-        <div><div class="card-title">計算公式說明</div><div class="card-sub">Formula Reference</div></div>
-      </div>
-      <div class="card-body">
-        <div class="frow"><div class="fn">模具總長度</div><div class="fe">總長 = (產品長 × 行數) + (間距 × (行數−1)) + (邊料 × 2)</div><div class="fnt">沿行方向排列，兩端各加一份邊料，穴間共 (行數−1) 個間距。</div></div>
-        <div class="frow"><div class="fn">模具總寬度</div><div class="fe">總寬 = (產品寬 × 欄數) + (間距 × (欄數−1)) + (邊料 × 2)</div><div class="fnt">沿欄方向排列，邏輯與總長相同。</div></div>
-        <div class="frow"><div class="fn">總穴數</div><div class="fe">穴數 = 行數 × 欄數</div><div class="fnt">行欄相乘即為一模出件數。</div></div>
-        <div class="frow"><div class="fn">材料利用率</div><div class="fe">利用率 = (產品長 × 產品寬 × 穴數) ÷ (總長 × 總寬) × 100%</div><div class="fnt">產品投影總面積佔模具板面積的百分比，越高代表材料浪費越少。</div></div>
-        <div class="frow"><div class="fn">機台限制檢核</div><div class="fe">條件：總長 ≤ 機台最大長度</div><div class="fnt">若總長超出機台上限，系統將發出警示，需調整行數或產品尺寸。</div></div>
-      </div>
-    </div>
-
-  </div><!-- /col-r -->
-
-</div><!-- /page -->
-
 <script>
-const DEFAULTS={pL:150,pW:100,rows:3,cols:4,gap:15,margin:40,maxL:1100,maxW:1000,moldLInput:1100,moldWInput:1000};
-function v(id){return parseFloat(document.getElementById(id).value)||0}
-function vi(id){return parseInt(document.getElementById(id).value)||0}
-
-let _source='formula',_cavityLocked=false,_marginLocked=false,_gapLocked=false,_calcMode='cavity',_dirty=false;
-
-function onGapInput(){if(!_gapLocked){_gapLocked=true;updateGapUI()}markDirty()}
-function toggleGapLock(){_gapLocked=!_gapLocked;updateGapUI();if(!_gapLocked)calc()}
-function updateGapUI(){
-  const b=document.getElementById('gapLockBtn'),t=document.getElementById('gapTag'),w=document.getElementById('gapWrap');
-  if(_gapLocked){b.textContent='🔒';b.classList.add('on');t.textContent='鎖定';t.className='tag m';w.style.borderColor='var(--accent2)';w.style.boxShadow='0 0 0 2px rgba(212,95,30,.12)'}
-  else{b.textContent='🔓';b.classList.remove('on');t.textContent='自動';t.className='tag';w.style.borderColor='';w.style.boxShadow=''}
-}
-function onMarginInput(){if(!_marginLocked){_marginLocked=true;updateMarginUI()}markDirty()}
-function toggleMarginLock(){_marginLocked=!_marginLocked;updateMarginUI();if(!_marginLocked)calc()}
-function updateMarginUI(){
-  const b=document.getElementById('marginLockBtn'),t=document.getElementById('marginTag'),w=document.getElementById('marginWrap');
-  if(_marginLocked){b.textContent='🔒';b.classList.add('on');t.textContent='鎖定';t.className='tag m';w.style.borderColor='var(--accent2)';w.style.boxShadow='0 0 0 2px rgba(212,95,30,.12)'}
-  else{b.textContent='🔓';b.classList.remove('on');t.textContent='自動';t.className='tag';w.style.borderColor='';w.style.boxShadow=''}
-}
-function setCavityUI(locked){
-  _cavityLocked=locked;
-  const ub=document.getElementById('unlockBtn');
-  if(ub)ub.style.display=(locked&&_calcMode==='mold')?'inline-block':'none';
-  const ah=document.getElementById('autoHintText');
-  if(ah)ah.textContent=locked?'穴數已手動鎖定':'輸入模具目標尺寸，自動計算最大穴數';
-}
-function setMode(mode){
-  _calcMode=mode;
-  document.getElementById('sectionCavity').classList.toggle('on',mode==='cavity');
-  document.getElementById('sectionMold').classList.toggle('on',mode==='mold');
-  document.getElementById('modeBtnCavity').classList.toggle('on',mode==='cavity');
-  document.getElementById('modeBtnMold').classList.toggle('on',mode==='mold');
-  markDirty();
-}
-function onCavityInput(){markDirty()}
-function unlockCavity(){_cavityLocked=false;setCavityUI(false);markDirty()}
-function markDirty(){
-  _dirty=true;
-  const b=document.getElementById('calcBtn');
-  if(b){b.classList.add('dirty');b.textContent='🔄 重新計算'}
-}
-function calc(){
-  _dirty=false;
-  const b=document.getElementById('calcBtn');
-  if(b){b.classList.remove('dirty');b.textContent='▶ 開始計算'}
-  _source='formula';
-  const pL=v('pL'),pW=v('pW'),gap=v('gap'),margin=v('margin'),maxL=v('maxL');
-  let rows,cols;
-  if(_calcMode==='mold'){
-    const mL=parseFloat(document.getElementById('moldLInput').value)||0;
-    const mW=parseFloat(document.getElementById('moldWInput').value)||0;
-    rows=mL>0?Math.max(1,Math.floor((mL-margin*2+gap)/(pL+gap))):1;
-    cols=mW>0?Math.max(1,Math.floor((mW-margin*2+gap)/(pW+gap))):1;
-    document.getElementById('rows').value=rows;
-    document.getElementById('cols').value=cols;
-  }else{
-    rows=Math.max(1,vi('rows'));cols=Math.max(1,vi('cols'));
-  }
-  const _m=MACHINES[_activeMachine];
-  let ar=rows,ac=cols;
-  if(_m.maxW>0){while(ac>1&&pW*ac+gap*(ac-1)+margin*2>_m.maxW)ac--}
-  if(_m.maxL>0){while(ar>1&&pL*ar+gap*(ar-1)+margin*2>_m.maxL)ar--}
-  const clamped=ar!==rows||ac!==cols;
-  const ch=document.getElementById('clampHint');
-  if(clamped){
-    document.getElementById('rows').value=ar;document.getElementById('cols').value=ac;
-    if(ch){ch.style.display='flex';ch.querySelector('span').textContent=`⚠ 依 ${_m.name} 限制自動調整：穴數由 ${rows}×${cols} → ${ar}×${ac}`}
-  }else{if(ch)ch.style.display='none'}
-  rows=ar;cols=ac;
-  const totL=pL*rows+gap*(rows-1)+margin*2;
-  const totW=pW*cols+gap*(cols-1)+margin*2;
-  const ae=document.getElementById('autoRowsOut'),ce=document.getElementById('autoColsOut');
-  if(ae)ae.innerHTML=rows+'<span class="usm">列</span>';
-  if(ce)ce.innerHTML=cols+'<span class="usm">行</span>';
-  updateShared(pL,pW,rows,cols,gap,margin,totL,totW,maxL);
-}
-function updateShared(pL,pW,rows,cols,gap,margin,totL,totW,maxL){
-  const _m=MACHINES[_activeMachine];
-  const MAX_L=_m.maxL,MIN_L=_m.minL,MAX_W=_m.maxW,MIN_W=_m.minW;
-  const SH_MAX=_m.sheetMaxW,SH_MIN=_m.sheetMinW;
-  const cav=rows*cols;
-  const util=(totL>0&&totW>0)?(pL*pW*cav)/(totL*totW)*100:0;
-  function udc(cid,vid,bid,rid,val,mn,mx){
-    const cel=document.getElementById(cid),ve=document.getElementById(vid),be=document.getElementById(bid),re=document.getElementById(rid);
-    if(!cel||!ve||!be)return false;
-    ve.textContent=val>0?val.toFixed(0):'—';
-    if(re)re.textContent=mn>0?`範圍 ${mn.toLocaleString()}–${mx.toLocaleString()} mm`:`最大 ${mx.toLocaleString()} mm`;
-    const ok=val>0&&val<=mx&&(mn===0||val>=mn);
-    const bm=mn>0?mn:0;
-    be.style.width=(val>0?Math.min(100,Math.max(2,((val-bm)/(mx-bm))*100)):0)+'%';
-    cel.className='rdc'+(val<=0?'':ok?' ok':' ng');
-    return ok;
-  }
-  const lOk=udc('cellL','outLVal','barL','rangeL',totL,MIN_L,MAX_L);
-  const wOk=udc('cellW','outWVal','barW','rangeW',totW,MIN_W,MAX_W);
-  document.getElementById('outN').innerHTML=cav+'<span class="usm">穴</span>';
-  document.getElementById('outUtil').innerHTML=util.toFixed(1)+'<span class="usm">%</span>';
-  document.getElementById('utilPct').textContent=util.toFixed(1)+'%';
-  document.getElementById('utilBar').style.width=Math.min(util,100)+'%';
-  document.getElementById('cLabel').textContent=`${totL.toFixed(0)} × ${totW.toFixed(0)} mm`;
-  const checks=[
-    {label:'成型長度',ok:lOk,na:totL<=0,msg:`${totL.toFixed(0)} mm`,range:MIN_L>0?`${MIN_L.toLocaleString()}–${MAX_L.toLocaleString()} mm`:`最大 ${MAX_L.toLocaleString()} mm`},
-    {label:'成型寬度',ok:wOk,na:totW<=0,msg:`${totW.toFixed(0)} mm`,range:MIN_W>0?`${MIN_W.toLocaleString()}–${MAX_W.toLocaleString()} mm`:`最大 ${MAX_W.toLocaleString()} mm`},
-    {label:'皮料寬度',ok:SH_MAX>0?(totW>0&&totW<=SH_MAX&&(SH_MIN===0||totW>=SH_MIN)):true,na:totW<=0||SH_MAX===0,msg:`對應皮料 ${totW.toFixed(0)} mm`,range:SH_MIN>0?`${SH_MIN}–${SH_MAX} mm`:`最大 ${SH_MAX} mm`}
-  ];
-  const cr=document.getElementById('checkRow');
-  if(cr)cr.innerHTML=checks.map(c=>{
-    if(c.na)return`<div class="chip na"><span class="ci">⬜</span>${c.label}：尚未計算</div>`;
-    return`<div class="chip ${c.ok?'ok':'ng'}"><span class="ci">${c.ok?'✅':'❌'}</span>${c.label}：${c.msg} <span style="opacity:.6;margin-left:4px">(${c.range})</span></div>`;
-  }).join('');
-  const anyNG=checks.some(c=>!c.na&&!c.ok);
-  const badge=document.getElementById('statusBadge'),txt=document.getElementById('statusText');
-  if(anyNG){badge.className='sbadge warn';txt.textContent=`⚠ 模具尺寸超出 ${MACHINES[_activeMachine].name} 可成型範圍`}
-  else if(totL>0){badge.className='sbadge ok';txt.textContent=`✓ 尺寸符合 ${MACHINES[_activeMachine].name} 成型範圍`}
-  draw(pL,pW,rows,cols,gap,margin,totL,totW);
-}
-function draw(pL,pW,rows,cols,gap,margin,totL,totW){
-  const cv=document.getElementById('c'),dpr=Math.min(window.devicePixelRatio||1,2);
-  const W=cv.clientWidth||cv.offsetWidth||cv.parentElement.clientWidth||600;
-  const H=Math.round(W*0.68);
-  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
-  cv.style.height=H+'px';
-  const ctx=cv.getContext('2d');
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-  if(!totL||!totW)return;
-  const pad=32,sc=Math.min((W-pad*2)/totW,(H-pad*2)/totL);
-  const mW=totW*sc,mH=totL*sc,ox=(W-mW)/2,oy=(H-mH)/2;
-  ctx.fillStyle='#f7fafa';ctx.beginPath();ctx.roundRect(ox,oy,mW,mH,4);ctx.fill();
-  ctx.fillStyle='#f0ebe4';
-  ctx.fillRect(ox,oy,mW,margin*sc);ctx.fillRect(ox,oy+mH-margin*sc,mW,margin*sc);
-  ctx.fillRect(ox,oy,margin*sc,mH);ctx.fillRect(ox+mW-margin*sc,oy,margin*sc,mH);
-  ctx.fillStyle='#f5ede5';
-  for(let r=0;r<rows-1;r++){const gy=oy+(margin+(r+1)*pL+r*gap)*sc;ctx.fillRect(ox+margin*sc,gy,mW-margin*2*sc,gap*sc)}
-  for(let c=0;c<cols-1;c++){const gx=ox+(margin+(c+1)*pW+c*gap)*sc;ctx.fillRect(gx,oy+margin*sc,gap*sc,mH-margin*2*sc)}
-  for(let r=0;r<rows;r++){
-    for(let c=0;c<cols;c++){
-      const x=ox+(margin+c*(pW+gap))*sc,y=oy+(margin+r*(pL+gap))*sc,cw=pW*sc,ch=pL*sc;
-      ctx.fillStyle='rgba(10,126,110,0.13)';ctx.beginPath();ctx.roundRect(x,y,cw,ch,2);ctx.fill();
-      ctx.strokeStyle='#0a7e6e';ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(x+.6,y+.6,cw-1.2,ch-1.2,2);ctx.stroke();
-      const tk=Math.min(5,cw*.1,ch*.1);ctx.strokeStyle='rgba(10,126,110,0.8)';ctx.lineWidth=1;
-      [[x,y,1,1],[x+cw,y,-1,1],[x,y+ch,1,-1],[x+cw,y+ch,-1,-1]].forEach(([px,py,sx,sy])=>{ctx.beginPath();ctx.moveTo(px+sx*tk,py);ctx.lineTo(px,py);ctx.lineTo(px,py+sy*tk);ctx.stroke()});
-      if(cw>22&&ch>14){ctx.fillStyle='rgba(10,126,110,0.55)';ctx.font=`${Math.max(8,Math.min(11,cw*.18))}px DM Mono,monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(`${r+1}·${c+1}`,x+cw/2,y+ch/2)}
-    }
-  }
-  ctx.strokeStyle='#c0cdd0';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(ox,oy,mW,mH,4);ctx.stroke();
-  ctx.fillStyle='#8a9da5';ctx.font='10px DM Mono,monospace';
-  ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(`W ${totW.toFixed(0)} mm`,ox+mW/2,oy+mH+6);
-  ctx.save();ctx.translate(ox-8,oy+mH/2);ctx.rotate(-Math.PI/2);ctx.textBaseline='bottom';ctx.fillText(`L ${totL.toFixed(0)} mm`,0,0);ctx.restore();
-}
+/* ═════════ 機台資料 ═════════ */
 const MACHINES={
-  asano:{name:'ASANO 壓空真空成型機',maxL:1100,minL:600,maxW:1000,minW:560,sheetMaxW:1040,sheetMinW:590,
-    specRows:[['機型','ASANO 壓空真空成型機'],['成型面 最大','<span class="sv">1,000</span> (寬) × <span class="sv">1,100</span> (長) mm'],['成型面 最小','<span class="sv">560</span> (寬) × <span class="sv">600</span> (長) mm'],['成形深度','上凸 <span class="sv">150</span> mm ／ 下凸 <span class="sv">150</span> mm'],['皮料寬度 最大','<span class="sv">1,040</span> mm'],['皮料寬度 最小','<span class="sv">590</span> mm']]},
-  shuangxing:{name:'雙星密封式真空成型機',maxL:1200,minL:0,maxW:670,minW:0,sheetMaxW:670,sheetMinW:0,
-    specRows:[['機型','雙星密封式真空成型機'],['成型尺寸 最大','<span class="sv">670</span> (寬) × <span class="sv">1,200</span> (長) mm']]}
+  asano:{name:'ASANO 壓空真空成型機',maxL:1100,minL:600,maxW:1000,minW:560,sheetMax:1040,sheetMin:590,
+    spec:[['機型','ASANO 壓空真空成型機'],['成型面 最大','1,000 W × 1,100 L mm'],['成型面 最小','560 W × 600 L mm'],['成形深度','上凸 150 ／ 下凸 150 mm'],['皮料寬度 最大','1,040 mm'],['皮料寬度 最小','590 mm']],
+    presets:[{id:'max',t:'最大成型面',L:1100,W:1000},{id:'min',t:'最小成型面',L:600,W:560}]},
+  shuangxing:{name:'雙星密封式真空成型機',maxL:1200,minL:0,maxW:670,minW:0,sheetMax:670,sheetMin:0,
+    spec:[['機型','雙星密封式真空成型機'],['成型尺寸 最大','670 W × 1,200 L mm']],
+    presets:[{id:'max',t:'最大成型面',L:1200,W:670}]}
 };
-let _activeMachine='asano';
-function selectMachine(id){
-  _activeMachine=id;
-  document.querySelectorAll('.mtab').forEach(t=>t.classList.remove('on'));
-  document.getElementById('tab'+id.charAt(0).toUpperCase()+id.slice(1)).classList.add('on');
-  document.getElementById('specPanelTitle').textContent='📋 '+MACHINES[id].name+' 規格表';
-  const m=MACHINES[id];
-  document.getElementById('specBody').innerHTML='<table class="stbl">'+m.specRows.map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('')+'</table>';
-  const pr=document.getElementById('presetRow');
-  if(id==='asano'){pr.innerHTML=`<button class="pbtn on" id="presetMax" onclick="applyPreset('max')"><strong>最大成型面</strong>W 1,000 × L 1,100</button><button class="pbtn" id="presetMin" onclick="applyPreset('min')"><strong>最小成型面</strong>W 560 × L 600</button>`}
-  else{pr.innerHTML=`<button class="pbtn on" id="presetMax" onclick="applyPreset('max')"><strong>最大成型面</strong>W 670 × L 1,200</button>`}
-  const rs=document.getElementById('resultCardSub');if(rs)rs.textContent='依 '+m.name+' 規格自動驗證';
-  applyPreset('max');
+const DEFAULTS={pL:150,pW:100,rows:3,cols:4,gap:15,margin:40,moldL:1100,moldW:1000};
+let machine='asano',mode='cavity',last=null;
+
+const $=id=>document.getElementById(id);
+const num=id=>{const x=parseFloat($(id).value);return isFinite(x)?x:0};
+const fmt=n=>Math.round(n).toLocaleString('zh-TW');
+const fmt1=n=>(Math.round(n*10)/10).toLocaleString('zh-TW');
+
+/* ═════════ 外觀模式 ═════════ */
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  $('thLight').classList.toggle('on',t==='light');
+  $('thDark').classList.toggle('on',t==='dark');
+  document.querySelector('meta[name=theme-color]').content=t==='dark'?'#07080d':'#eef1fb';
+  try{localStorage.setItem('moldTheme',t)}catch(e){}
+  if(last)draw(last);
 }
-function toggleSpec(){document.getElementById('specBody').classList.toggle('on');document.getElementById('specArrow').classList.toggle('on')}
-function applyPreset(type){
-  document.querySelectorAll('.pbtn').forEach(b=>b.classList.remove('on'));
-  const m=MACHINES[_activeMachine];
-  if(type==='max'){document.getElementById('maxL').value=m.maxL;document.getElementById('maxW').value=m.maxW;const b=document.getElementById('presetMax');if(b)b.classList.add('on')}
-  else{document.getElementById('maxL').value=m.minL;document.getElementById('maxW').value=m.minW;const b=document.getElementById('presetMin');if(b)b.classList.add('on')}
+(function(){
+  let t=null;try{t=localStorage.getItem('moldTheme')}catch(e){}
+  if(!t)t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+  setTheme(t);
+})();
+
+/* ═════════ 模式 / 機台 ═════════ */
+function setMode(m){
+  mode=m;
+  $('mCav').classList.toggle('on',m==='cavity');$('mMold').classList.toggle('on',m==='mold');
+  $('pCav').classList.toggle('on',m==='cavity');$('pMold').classList.toggle('on',m==='mold');
   calc();
 }
-function clearPreset(){document.querySelectorAll('.pbtn').forEach(b=>b.classList.remove('on'))}
-function reset(){
-  Object.entries(DEFAULTS).forEach(([k,val])=>{const el=document.getElementById(k);if(el)el.value=val});
-  clearPreset();_source='formula';_dirty=false;_cavityLocked=false;
-  _marginLocked=false;updateMarginUI();_gapLocked=false;updateGapUI();
-  _calcMode='cavity';setMode('cavity');setCavityUI(false);
-  const ch=document.getElementById('clampHint');if(ch)ch.style.display='none';
-  _activeMachine='asano';selectMachine('asano');
+function selectMachine(id){
+  machine=id;const m=MACHINES[id];
+  $('tAsano').classList.toggle('on',id==='asano');$('tShuangxing').classList.toggle('on',id==='shuangxing');
+  $('specTitle').textContent='📋 '+m.name+' 規格表';
+  $('specTbl').innerHTML=m.spec.map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+  $('presets').innerHTML=m.presets.map(p=>`<button class="pbtn" data-p="${p.id}" onclick="applyPreset('${p.id}')">${p.t}<small>L ${fmt(p.L)} × W ${fmt(p.W)}</small></button>`).join('');
+  $('resSub').textContent='依 '+m.name+' 規格即時驗證';
+  applyPreset('max');
 }
-window.addEventListener('resize',calc);
-requestAnimationFrame(()=>requestAnimationFrame(()=>selectMachine('asano')));
+function applyPreset(pid){
+  const p=MACHINES[machine].presets.find(x=>x.id===pid);
+  $('maxL').value=p.L;$('maxW').value=p.W;
+  document.querySelectorAll('.pbtn').forEach(b=>b.classList.toggle('on',b.dataset.p===pid));
+  calc();
+}
+function bump(id,d){const el=$(id);el.value=Math.max(1,(parseInt(el.value)||0)+d);calc()}
+
+/* ═════════ 計算 ═════════ */
+function calc(){
+  const pL=num('pL'),pW=num('pW'),gap=Math.max(0,num('gap')),margin=Math.max(0,num('margin'));
+  const m=MACHINES[machine],limL=num('maxL'),limW=num('maxW');
+  let rows,cols;
+  if(mode==='mold'){
+    const mL=num('moldL'),mW=num('moldW');
+    rows=(mL>0&&pL>0)?Math.max(1,Math.floor((mL-margin*2+gap)/(pL+gap))):1;
+    cols=(mW>0&&pW>0)?Math.max(1,Math.floor((mW-margin*2+gap)/(pW+gap))):1;
+    $('aRows').textContent=rows+' 行';$('aCols').textContent=cols+' 欄';
+  }else{
+    rows=Math.max(1,parseInt($('rows').value)||1);cols=Math.max(1,parseInt($('cols').value)||1);
+  }
+  // 依自訂上限自動減少穴數
+  const len=(p,n)=>p*n+gap*(n-1)+margin*2;
+  let ar=rows,ac=cols;
+  if(limL>0)while(ar>1&&len(pL,ar)>limL)ar--;
+  if(limW>0)while(ac>1&&len(pW,ac)>limW)ac--;
+  const clamped=ar!==rows||ac!==cols;
+  $('clamp').classList.toggle('on',clamped);
+  if(clamped)$('clampTxt').textContent=`超出排列上限（L ${fmt(limL)} × W ${fmt(limW)}），穴數已由 ${rows}×${cols} 自動調整為 ${ar}×${ac}`;
+
+  const r={pL,pW,gap,margin,rows:ar,cols:ac};
+  r.totL=(pL>0)?len(pL,ar):0;
+  r.totW=(pW>0)?len(pW,ac):0;
+  r.cav=ar*ac;
+  r.util=(r.totL>0&&r.totW>0)?pL*pW*r.cav/(r.totL*r.totW)*100:0;
+  const inR=(v,mn,mx)=>v>0&&v<=mx&&(mn===0||v>=mn);
+  r.okL=inR(r.totL,m.minL,m.maxL);
+  r.okW=inR(r.totW,m.minW,m.maxW);
+  r.okS=inR(r.totW,m.sheetMin,m.sheetMax);
+  r.valid=r.totL>0&&r.totW>0;
+  r.allOk=r.valid&&r.okL&&r.okW&&r.okS;
+  last=r;render(r);
+}
+
+const rng=(mn,mx)=>mn>0?`${fmt(mn)}–${fmt(mx)} mm`:`≤ ${fmt(mx)} mm`;
+
+function render(r){
+  const m=MACHINES[machine];
+  // 狀態
+  const st=$('status');
+  if(!r.valid){st.className='status ng';$('statusTxt').textContent='請輸入有效的產品尺寸';}
+  else if(r.allOk){st.className='status ok';$('statusTxt').textContent=`✓ 尺寸符合 ${m.name} 成型範圍`;}
+  else{st.className='status ng';$('statusTxt').textContent=`⚠ 模具尺寸超出 ${m.name} 可成型範圍`;}
+
+  tile('L',r.totL,m.minL,m.maxL,r.okL);
+  tile('W',r.totW,m.minW,m.maxW,r.okW);
+  $('vN').textContent=r.cav;
+  $('vRC').textContent=`${r.rows} 行 × ${r.cols} 欄`;
+  $('vU').textContent=r.util?r.util.toFixed(1)+'%':'–';
+  $('ring').style.strokeDashoffset=213.6*(1-Math.min(r.util,100)/100);
+  $('uHint').textContent=r.util>=70?'利用率良好':r.util>=55?'利用率普通，可試著縮小邊料或間距':'利用率偏低，建議調整排列';
+
+  // 機台檢核
+  const checks=[
+    ['成型長度',r.totL,r.okL,rng(m.minL,m.maxL)],
+    ['成型寬度',r.totW,r.okW,rng(m.minW,m.maxW)],
+    ['皮料寬度',r.totW,r.okS,rng(m.sheetMin,m.sheetMax)]
+  ];
+  $('chips').innerHTML=checks.map(([t,v,ok,rg])=>{
+    const c=!r.valid?'na':ok?'ok':'ng';
+    return `<div class="chip ${c}"><span class="d">${c==='ok'?'✓':c==='ng'?'!':'–'}</span><span class="t">${t}　${r.valid?fmt(v)+' mm':'—'}</span><span class="r">${rg}</span></div>`;
+  }).join('');
+
+  // 明細表
+  const bd=(ok)=>!r.valid?'<span class="badge na">—</span>':ok?'<span class="badge ok">合格</span>':'<span class="badge ng">超出</span>';
+  $('tbody').innerHTML=[
+    ['產品尺寸 L × W',`${fmt1(r.pL)} × ${fmt1(r.pW)}`,'—','<span class="badge na">輸入</span>'],
+    ['排列 行 × 欄',`${r.rows} × ${r.cols}`,'—','<span class="badge na">輸入</span>'],
+    ['模具總長度',fmt(r.totL)+' mm',rng(m.minL,m.maxL),bd(r.okL)],
+    ['模具總寬度',fmt(r.totW)+' mm',rng(m.minW,m.maxW),bd(r.okW)],
+    ['對應皮料寬',fmt(r.totW)+' mm',rng(m.sheetMin,m.sheetMax),bd(r.okS)],
+    ['總穴數',r.cav+' 穴','—','<span class="badge na">結果</span>'],
+    ['材料利用率',r.util.toFixed(1)+' %','—','<span class="badge na">結果</span>']
+  ].map(([a,b,c,d])=>`<tr><td>${a}</td><td class="n">${b}</td><td class="rgc">${c}</td><td>${d}</td></tr>`).join('');
+
+  // 公式
+  const g=r.gap,mg=r.margin;
+  $('formulas').innerHTML=[
+    ['var(--blue)','模具總長度','總長 = 產品長 × 行數 + 間距 × (行數 − 1) + 邊料 × 2',
+      `= ${fmt1(r.pL)} × ${r.rows} + ${fmt1(g)} × ${r.rows-1} + ${fmt1(mg)} × 2 = <b>${fmt(r.totL)} mm</b>`,'沿長度方向排列，兩端各留一份邊料，穴與穴之間有 (行數 − 1) 個間距。'],
+    ['var(--purple)','模具總寬度','總寬 = 產品寬 × 欄數 + 間距 × (欄數 − 1) + 邊料 × 2',
+      `= ${fmt1(r.pW)} × ${r.cols} + ${fmt1(g)} × ${r.cols-1} + ${fmt1(mg)} × 2 = <b>${fmt(r.totW)} mm</b>`,'沿寬度方向排列，算法和總長相同。'],
+    ['var(--orange)','總穴數','穴數 = 行數 × 欄數',`= ${r.rows} × ${r.cols} = <b>${r.cav} 穴</b>`,'也就是一模可以成型幾個產品。'],
+    ['var(--green)','材料利用率','利用率 = (產品長 × 產品寬 × 穴數) ÷ (總長 × 總寬) × 100%',
+      `= (${fmt1(r.pL)} × ${fmt1(r.pW)} × ${r.cav}) ÷ (${fmt(r.totL)} × ${fmt(r.totW)}) = <b>${r.util.toFixed(1)} %</b>`,'產品面積佔整片板材的比例，越高代表浪費越少。'],
+    ['var(--teal)','指定模具尺寸 → 反推穴數','行數 = 無條件捨去[(模具長 − 邊料 × 2 + 間距) ÷ (產品長 + 間距)]',
+      mode==='mold'?`= ⌊(${fmt(num('moldL'))} − ${fmt1(mg)}×2 + ${fmt1(g)}) ÷ (${fmt1(r.pL)} + ${fmt1(g)})⌋ → 最多 <b>${$('aRows').textContent}</b>`:'（切換到「指定模具尺寸」模式時帶入數值）','欄數算法相同，把長度換成寬度即可。'],
+    ['var(--red)','機台限制檢核','最小成型面 ≤ 總長／總寬 ≤ 最大成型面；皮料寬度也須在機台範圍內',
+      `長 ${fmt(r.totL)}（${rng(m.minL,m.maxL)}）　寬 ${fmt(r.totW)}（${rng(m.minW,m.maxW)}）`,'若超出「排列上限」，系統會自動減少行數或欄數直到放得下。']
+  ].map(([c,h,f,l,p])=>`<div class="fm"><h4><i style="background:${c}"></i>${h}</h4><div class="eq">${f}</div><div class="eq live">${l}</div><p>${p}</p></div>`).join('');
+
+  // 底部摘要
+  $('dN').textContent=r.cav;
+  $('dS').textContent=r.valid?`${fmt(r.totL)}×${fmt(r.totW)}`:'–';
+  $('dU').textContent=r.util.toFixed(1)+'%';
+  $('dSt').className='st '+(r.allOk?'ok':'ng');
+  $('cvTag').textContent=`L ${fmt(r.totL)} × W ${fmt(r.totW)} mm`;
+  draw(r);
+}
+
+function tile(k,v,mn,mx,ok){
+  $('v'+k).textContent=v>0?fmt(v):'–';
+  $('rg'+k).textContent='機台範圍 '+rng(mn,mx);
+  const em=$('em'+k);em.className=v>0?(ok?'ok':'ng'):'';em.textContent=v>0?(ok?'合格':'超出'):'';
+  const scale=Math.max(mx*1.2,v*1.08);
+  $('z'+k).style.left=(mn/scale*100)+'%';
+  $('z'+k).style.width=((mx-mn)/scale*100)+'%';
+  const mk=$('mk'+k);mk.style.left=Math.min(100,v/scale*100)+'%';mk.classList.toggle('ng',!ok);
+}
+
+/* ═════════ 繪圖 ═════════ */
+function draw(r){
+  const cv=$('cv'),css=getComputedStyle(document.documentElement),c=n=>css.getPropertyValue(n).trim();
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const W=cv.parentElement.clientWidth||600;
+  const ratio=r.totW>0?r.totL/r.totW:.7;
+  const H=Math.round(Math.min(Math.max(W*ratio+56,W*.5),W*1.15,640));
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+'px';
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  if(!r.valid)return;
+  const {pL,pW,gap,margin,rows,cols,totL,totW}=r;
+  const pad=34,sc=Math.min((W-pad*2)/totW,(H-pad*2)/totL);
+  const mW=totW*sc,mH=totL*sc,ox=(W-mW)/2,oy=(H-mH)/2;
+  const rr=(X,Y,w,h,ra)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,ra):x.rect(X,Y,w,h)};
+  x.fillStyle=c('--cv-margin');rr(ox,oy,mW,mH,8);x.fill();
+  x.fillStyle=c('--cv-gap');rr(ox+margin*sc,oy+margin*sc,mW-margin*2*sc,mH-margin*2*sc,3);x.fill();
+  const fs=Math.max(9,Math.min(13,pW*sc*.16));
+  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+    const X=ox+(margin+j*(pW+gap))*sc,Y=oy+(margin+i*(pL+gap))*sc,w=pW*sc,h=pL*sc;
+    x.fillStyle=c('--cv-board');rr(X,Y,w,h,Math.min(5,w*.08));x.fill();
+    x.fillStyle=c('--cv-cell');x.fill();
+    x.strokeStyle=c('--cv-stroke');x.lineWidth=1.4;rr(X+.7,Y+.7,w-1.4,h-1.4,Math.min(5,w*.08));x.stroke();
+    if(w>24&&h>16){x.fillStyle=c('--cv-stroke');x.font=`600 ${fs}px ${c('--mono')}`;x.textAlign='center';x.textBaseline='middle';x.fillText(`${i+1}·${j+1}`,X+w/2,Y+h/2)}
+  }
+  x.strokeStyle=c('--cv-edge');x.lineWidth=1.5;rr(ox,oy,mW,mH,8);x.stroke();
+  x.fillStyle=c('--cv-text');x.font=`600 11px ${c('--mono')}`;
+  x.textAlign='center';x.textBaseline='top';x.fillText(`W ${fmt(totW)} mm`,ox+mW/2,oy+mH+8);
+  x.save();x.translate(ox-10,oy+mH/2);x.rotate(-Math.PI/2);x.textBaseline='bottom';x.fillText(`L ${fmt(totL)} mm`,0,0);x.restore();
+}
+
+/* ═════════ 事件 ═════════ */
+document.querySelectorAll('input').forEach(el=>el.addEventListener('input',()=>{
+  if(el.hasAttribute('data-preset'))document.querySelectorAll('.pbtn').forEach(b=>b.classList.remove('on'));
+  calc();
+}));
+function resetAll(){
+  Object.entries(DEFAULTS).forEach(([k,v])=>$(k).value=v);
+  mode='cavity';setMode('cavity');selectMachine('asano');
+}
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>last&&draw(last),120)});
+selectMachine('asano');
 </script>
 </body>
 </html>
